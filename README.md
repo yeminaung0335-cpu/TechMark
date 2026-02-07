@@ -7,7 +7,7 @@ A minimalist, high-performance web application designed for browsing tech invent
 ## 🚀 Features
 
 * **Real-time Cloud Sync:** Powered by Firebase Realtime Database. Add a product on one device and see it update instantly on all others.
-* **Secure Admin Panel:** Protected via custom credentials (**Yeyead/Yeyeps**) for inventory management.
+* **Secure Admin Panel:** Protected via custom credentials for inventory management.
 * **Advanced Specs:** Track 7 specific categories: CPU, RAM, Display, Storage, Graphics, Photo, and Price.
 * **Live Search:** Instantly filter products by name or hardware specifications.
 * **Responsive UI:** Optimized for both mobile and desktop browsing with an "Apple-style" minimalist aesthetic.
