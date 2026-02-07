@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yangon Tech Market | Cloud Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #0071e3; --bg: #000000; --card: #1c1c1e; --text: #f5f5f7; --dim: #86868b; --gold: #ffd700; --danger: #ff453a; }
+        body, html { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+        .screen { display: none; min-height: 100vh; width: 100%; }
+        .active { display: flex; flex-direction: column; }
+        header { padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; background: rgba(0,0,0,0.9); position: sticky; top: 0; z-index: 100; gap: 20px; }
+        #search-bar { flex-grow: 1; max-width: 400px; padding: 10px 15px; border-radius: 20px; border: 1px solid #333; background: #111; color: white; outline: none; }
+        .container { padding: 40px 5%; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px; }
+        .product-card { background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid #2c2c2e; transition: 0.3s; }
+        .product-img { width: 100%; height: 220px; background: #111; object-fit: cover; }
+        .product-info { padding: 20px; }
+        .spec-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #2c2c2e; font-size: 0.8rem; }
+        .price-tag { color: var(--gold); font-weight: 800; font-size: 1.4rem; margin-top: 15px; display: block; border-top: 1px solid #333; padding-top: 15px;}
+        #side-admin { position: fixed; top: 0; right: 0; width: 450px; height: 100%; background: #0a0a0a; border-left: 1px solid #333; padding: 30px; transform: translateX(100%); transition: 0.4s; z-index: 1100; overflow-y: auto; box-sizing: border-box; }
+        #side-admin.open { transform: translateX(0); }
+        input { width: 100%; padding: 10px; background: #1c1c1e; border: 1px solid #333; border-radius: 6px; color: white; box-sizing: border-box; margin-bottom: 10px; }
+        .btn-main { background: var(--primary); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-weight: bold; cursor: pointer; width: 100%; }
+        #admin-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; display: none; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-page" class="screen active">
+        <h1 style="font-size:3.5rem; text-align:center;">Yangon Tech Market</h1>
+        <button class="btn-main" style="width:auto; align-self:center;" onclick="showBrowsing()">Start Browsing</button>
+    </div>
+
+    <div id="browse-page" class="screen">
+        <header>
+            <div style="font-weight:800;">YANGON <span style="color:var(--primary)">TECH</span></div>
+            <input type="text" id="search-bar" placeholder="Search tech or specs...">
+            <button id="admin-login-btn" style="background:none; border:1px solid #444; color:white; padding:8px 15px; border-radius:5px; cursor:pointer;">Admin</button>
+        </header>
+        <div class="container"><div class="grid" id="product-display"></div></div>
+    </div>
+
+    <div id="admin-overlay">
+        <div style="background:#121212; padding:40px; border-radius:20px; width:300px; border:1px solid #333;">
+            <h2>Admin Login</h2>
+            <input type="text" id="userIn" placeholder="Username">
+            <input type="password" id="passIn" placeholder="Password">
+            <button id="login-confirm" class="btn-main" style="margin-top:20px;">Login</button>
+            <button id="login-cancel" style="background:none; border:none; color:var(--dim); width:100%; margin-top:15px; cursor:pointer;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="side-admin">
+        <h2>Market Manager</h2>
+        <label style="font-size:0.7rem; color:var(--primary)">PHOTO</label>
+        <input type="file" id="devPhoto" accept="image/*">
+        <input type="text" id="devName" placeholder="Product Name">
+        <input type="text" id="devCpu" placeholder="CPU">
+        <input type="text" id="devRam" placeholder="RAM">
+        <input type="text" id="devDisplay" placeholder="Display">
+        <input type="text" id="devStorage" placeholder="Storage">
+        <input type="text" id="devGpu" placeholder="Graphics">
+        <input type="text" id="devPrice" placeholder="Price (Approx.)">
+        <button id="publish-btn" class="btn-main">Publish to Cloud</button>
+        <hr style="border:0; border-top:1px solid #333; margin:20px 0;">
+        <div id="admin-delete-list"></div>
+        <button id="close-admin" style="width:100%; margin-top:20px; background:none; color:var(--dim); border:1px solid #333; padding:10px; cursor:pointer;">Exit Admin</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // YOUR CONFIGURATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyAleinrd8VDXhT3Rdpcniowl4HKd76HewE",
+            authDomain: "yangon-tech-market.firebaseapp.com",
+            databaseURL: "https://yangon-tech-market-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "yangon-tech-market",
+            storageBucket: "yangon-tech-market.firebasestorage.app",
+            messagingSenderId: "677406439419",
+            appId: "1:677406439419:web:be83349ffe12dbaf813d5e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        let currentPhoto = "";
+        let items = [];
+
+        // Global functions for buttons
+        window.showBrowsing = () => {
+            document.getElementById('welcome-page').classList.remove('active');
+            document.getElementById('browse-page').classList.add('active');
+        };
+
+        document.getElementById('admin-login-btn').onclick = () => document.getElementById('admin-overlay').style.display = 'flex';
+        document.getElementById('login-cancel').onclick = () => document.getElementById('admin-overlay').style.display = 'none';
+        
+        document.getElementById('login-confirm').onclick = () => {
+            if(document.getElementById('userIn').value === "Yeyead" && document.getElementById('passIn').value === "Yeyeps") {
+                document.getElementById('admin-overlay').style.display = 'none';
+                document.getElementById('side-admin').classList.add('open');
+            } else { alert("Access Denied"); }
+        };
+
+        document.getElementById('close-admin').onclick = () => document.getElementById('side-admin').classList.remove('open');
+
+        // Handle Image
+        document.getElementById('devPhoto').onchange = (e) => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => { currentPhoto = reader.result; };
+            if(file) reader.readAsDataURL(file);
+        };
+
+        // Save to Firebase
+        document.getElementById('publish-btn').onclick = () => {
+            const id = Date.now();
+            const item = {
+                id,
+                name: document.getElementById('devName').value,
+                cpu: document.getElementById('devCpu').value,
+                ram: document.getElementById('devRam').value,
+                display: document.getElementById('devDisplay').value,
+                storage: document.getElementById('devStorage').value,
+                gpu: document.getElementById('devGpu').value,
+                price: document.getElementById('devPrice').value,
+                photo: currentPhoto
+            };
+            if(!item.name) return alert("Enter Name");
+            set(ref(db, 'products/' + id), item).then(() => {
+                alert("Cloud Sync Successful!");
+                document.querySelectorAll('#side-admin input').forEach(i => i.value="");
+                currentPhoto = "";
+            });
+        };
+
+        // Listen for data
+        onValue(ref(db, 'products'), (snapshot) => {
+            const data = snapshot.val();
+            items = data ? Object.values(data) : [];
+            renderGrid();
+            renderAdminList();
+        });
+
+        function renderAdminList() {
+            const list = document.getElementById('admin-delete-list');
+            list.innerHTML = items.map(i => `
+                <div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid #222; font-size:0.8rem;">
+                    <span>${i.name}</span>
+                    <button class="del-btn" data-id="${i.id}" style="color:red; background:none; border:none; cursor:pointer;">REMOVE</button>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.del-btn').forEach(btn => {
+                btn.onclick = () => { if(confirm("Delete?")) remove(ref(db, 'products/' + btn.dataset.id)); };
+            });
+        }
+
+        function renderGrid() {
+            const search = document.getElementById('search-bar').value.toLowerCase();
+            const filtered = items.filter(i => i.name.toLowerCase().includes(search));
+            document.getElementById('product-display').innerHTML = filtered.map(i => `
+                <div class="product-card">
+                    <img class="product-img" src="${i.photo || 'https://via.placeholder.com/400x250?text=No+Photo'}">
+                    <div class="product-info">
+                        <h3>${i.name}</h3>
+                        <div class="spec-row"><span>CPU</span><span>${i.cpu}</span></div>
+                        <div class="spec-row"><span>RAM</span><span>${i.ram}</span></div>
+                        <div class="spec-row"><span>Display</span><span>${i.display}</span></div>
+                        <div class="spec-row"><span>Storage</span><span>${i.storage}</span></div>
+                        <div class="spec-row"><span>Graphics</span><span>${i.gpu}</span></div>
+                        <span class="price-tag">${i.price}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        document.getElementById('search-bar').onkeyup = renderGrid;
+    </script>
+</body>
+</html>
