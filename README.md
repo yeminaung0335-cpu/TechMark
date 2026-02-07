@@ -43,12 +43,6 @@ A minimalist, high-performance web application designed for browsing tech invent
 
 ---
 
-## 🔐 Admin Credentials
-
-To access the management side, click the **Admin** button in the header:
-* **Username:** `Yeyead`
-* **Password:** `Yeyeps`
-
 ## 📄 License
 
 This project is open-source and available under the MIT License.
